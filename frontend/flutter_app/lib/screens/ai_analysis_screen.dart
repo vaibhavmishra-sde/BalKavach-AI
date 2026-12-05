@@ -162,7 +162,7 @@ class _InsightRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _InsightRow({required this.label, required this.value, super.key});
+  const _InsightRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {

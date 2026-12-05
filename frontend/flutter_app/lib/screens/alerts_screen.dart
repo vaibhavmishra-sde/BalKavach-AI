@@ -77,7 +77,7 @@ class _AlertData {
 class _AlertCard extends StatelessWidget {
   final _AlertData data;
 
-  const _AlertCard({required this.data, super.key});
+  const _AlertCard({required this.data});
 
   @override
   Widget build(BuildContext context) {
