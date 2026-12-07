@@ -9,11 +9,14 @@ from app.api.v1.schemas import (
     AlertResponse,
     ChildCreate,
     ChildResponse,
+    TextAnalysisRequest,
+    TextAnalysisResponse,
 )
 from app.core.database import get_db
 from app.models.identity import Child, User
 from app.services.auth import get_current_user
 from app.services.safety import add_activity, get_child_for_guardian, list_alerts
+from app.services.text_safety import analyze_text
 
 router = APIRouter(tags=["safety"])
 
@@ -51,3 +54,24 @@ def get_alerts(
     guardian: User = Depends(get_current_user),
 ) -> list[object]:
     return list_alerts(db, guardian, status_filter)
+
+
+@router.post("/children/{child_id}/analysis/text", response_model=TextAnalysisResponse)
+def analyze_child_text(
+    child_id: int,
+    payload: TextAnalysisRequest,
+    db: Session = Depends(get_db),
+    guardian: User = Depends(get_current_user),
+) -> TextAnalysisResponse:
+    child = get_child_for_guardian(db, child_id, guardian)
+    if child is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Child not found")
+    analysis = analyze_text(payload.text)
+    activity = add_activity(db, child, "text_analysis", payload.text, analysis.risk_score)
+    return TextAnalysisResponse(
+        risk_score=analysis.risk_score,
+        category=analysis.category,
+        confidence=analysis.confidence,
+        reasons=list(analysis.reasons),
+        activity_id=activity.id,
+    )
