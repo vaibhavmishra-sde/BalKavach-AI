@@ -64,3 +64,15 @@ class AlertResponse(BaseModel):
     description: str
     status: str
     model_config = ConfigDict(from_attributes=True)
+
+
+class TextAnalysisRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=10_000)
+
+
+class TextAnalysisResponse(BaseModel):
+    risk_score: int
+    category: str
+    confidence: float
+    reasons: list[str]
+    activity_id: int
