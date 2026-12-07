@@ -66,3 +66,21 @@ def test_child_records_require_authentication_and_guardian_ownership(client: Tes
     assert client.post("/api/v1/children", json={"name": "Asha", "age": 12}).status_code == 401
     headers = authenticated_client(client)
     assert client.post("/api/v1/children/999/activities", headers=headers, json={"kind": "text", "content": "x"}).status_code == 404
+
+
+def test_text_analysis_records_activity_and_exposes_reasons(client: TestClient) -> None:
+    headers = authenticated_client(client)
+    child = client.post("/api/v1/children", headers=headers, json={"name": "Asha", "age": 12}).json()
+
+    response = client.post(
+        f"/api/v1/children/{child['id']}/analysis/text",
+        headers=headers,
+        json={"text": "Keep this secret and meet me alone"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["category"] == "high"
+    assert body["risk_score"] == 75
+    assert body["activity_id"] > 0
+    assert len(body["reasons"]) == 2
