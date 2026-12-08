@@ -7,6 +7,12 @@ import 'package:image_picker/image_picker.dart';
 class ApiService {
   static const _requestTimeout = Duration(seconds: 20);
   static String? _token;
+  final http.Client _client;
+  final String? _configuredBaseUrl;
+
+  ApiService({http.Client? client, String? baseUrl})
+      : _client = client ?? http.Client(),
+        _configuredBaseUrl = baseUrl;
 
   void setToken(String? token) => _token = token;
 
@@ -16,15 +22,18 @@ class ApiService {
       };
 
   // Override with --dart-define=API_BASE_URL=https://api.example.com/api.
-  static String get baseUrl {
+  String get baseUrl {
+    if (_configuredBaseUrl != null && _configuredBaseUrl!.isNotEmpty) {
+      return _configuredBaseUrl!.trim().replaceFirst(RegExp(r'/$'), '');
+    }
     const configuredUrl = String.fromEnvironment('API_BASE_URL');
     if (configuredUrl.isNotEmpty) {
       return configuredUrl.trim().replaceFirst(RegExp(r'/$'), '');
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:5000/api';
+      return 'http://10.0.2.2:5000/api/v1';
     }
-    return 'http://127.0.0.1:5000/api';
+    return 'http://127.0.0.1:8000/api/v1';
   }
 
   Future<Map<String, dynamic>> login(String email, String password) async {
@@ -32,11 +41,9 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> signup(String email, String password, String displayName, String role) async {
-    return _sendJson('/auth/signup', {
+    return _sendJson('/auth/register', {
       'email': email,
       'password': password,
-      'display_name': displayName,
-      'role': role,
     });
   }
 
@@ -46,7 +53,7 @@ class ApiService {
 
   Future<Map<String, dynamic>> _sendJson(String path, Map<String, dynamic> payload) async {
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse('$baseUrl$path'),
         headers: _jsonHeaders,
         body: jsonEncode(payload),
@@ -83,7 +90,7 @@ class ApiService {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body;
     }
-    final message = body['error'];
+    final message = body['detail'] ?? body['error'];
     throw Exception(message is String && message.isNotEmpty ? message : 'Unexpected API error');
   }
 }

@@ -27,8 +27,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _setSession(Map<String, dynamic> result) {
-    user = UserModel.fromJson(result['user']);
-    token = result['token'];
+    user = UserModel.fromJson(result);
+    token = result['access_token'] as String?;
+    if (token == null || token!.isEmpty) {
+      throw Exception('The server did not return an access token.');
+    }
     _api.setToken(token);
     _isAuthenticated = true;
     notifyListeners();

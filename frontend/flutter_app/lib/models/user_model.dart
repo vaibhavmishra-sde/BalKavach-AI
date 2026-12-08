@@ -13,10 +13,10 @@ class UserModel {
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      uid: json['user_id'] ?? '',
+      uid: (json['id'] ?? json['user_id'] ?? '').toString(),
       email: json['email'] ?? '',
-      role: json['role'] ?? 'parent',
-      displayName: json['display_name'] ?? '',
+      role: json['role'] ?? 'guardian',
+      displayName: json['display_name'] ?? json['email'] ?? '',
     );
   }
 }
