@@ -26,4 +26,4 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
     user = authenticate_user(db, payload.email, payload.password)
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
-    return TokenResponse(access_token=issue_access_token(user))
+    return TokenResponse(access_token=issue_access_token(user), user=user)
