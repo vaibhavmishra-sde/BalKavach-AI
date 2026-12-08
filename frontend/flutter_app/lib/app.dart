@@ -58,11 +58,32 @@ class BalKavachApp extends StatelessWidget {
 /// Keeps the visible screen in sync with the session state. When login or
 /// sign-up succeeds, AuthProvider notifies listeners and this swaps the form
 /// for the protected application interface immediately.
-class _AuthenticationGate extends StatelessWidget {
+class _AuthenticationGate extends StatefulWidget {
   const _AuthenticationGate();
 
   @override
+  State<_AuthenticationGate> createState() => _AuthenticationGateState();
+}
+
+class _AuthenticationGateState extends State<_AuthenticationGate> {
+  var _restoring = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    await context.read<AuthProvider>().restoreSession();
+    if (mounted) setState(() => _restoring = false);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_restoring) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final isAuthenticated = context.watch<AuthProvider>().isAuthenticated;
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
