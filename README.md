@@ -100,6 +100,16 @@ From the repository root, run `python -m pytest backend/tests -q`. Set `JWT_SECR
 `BAL_KAVACH_SECRET` to strong values outside development; never commit `.env` files or
 Firebase service-account keys. The API returns an `X-Request-ID` header for easier debugging.
 
+The modern FastAPI API is available from `backend/app/main.py`. Run it locally with:
+
+```powershell
+$env:PYTHONPATH = 'backend'
+uvicorn app.main:app --reload --port 8000
+```
+
+The Flutter client targets `http://127.0.0.1:8000/api/v1` by default. Override it for a
+deployed API with `flutter run --dart-define=API_BASE_URL=https://api.example.com/api/v1`.
+
 ** 6.Contributing
 
 We welcome contributions from the open-source community! If you'd like to help improve BalKavach AI, please see our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) for details on how to get started.
