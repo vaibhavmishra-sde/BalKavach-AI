@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   final ApiService _api;
+  final FlutterSecureStorage _storage;
 
-  AuthProvider({ApiService? api}) : _api = api ?? ApiService();
+  AuthProvider({ApiService? api, FlutterSecureStorage? storage})
+      : _api = api ?? ApiService(),
+        _storage = storage ?? const FlutterSecureStorage();
   UserModel? user;
   String? token;
   bool _isAuthenticated = false;
@@ -36,7 +40,26 @@ class AuthProvider extends ChangeNotifier {
     }
     _api.setToken(token);
     _isAuthenticated = true;
+    _persistSession();
     notifyListeners();
+  }
+
+  Future<void> restoreSession() async {
+    final savedToken = await _storage.read(key: 'access_token');
+    final savedId = await _storage.read(key: 'user_id');
+    final savedEmail = await _storage.read(key: 'user_email');
+    if (savedToken == null || savedId == null || savedEmail == null) return;
+    token = savedToken;
+    user = UserModel(uid: savedId, email: savedEmail, role: 'guardian', displayName: savedEmail);
+    _api.setToken(token);
+    _isAuthenticated = true;
+    notifyListeners();
+  }
+
+  Future<void> _persistSession() async {
+    await _storage.write(key: 'access_token', value: token);
+    await _storage.write(key: 'user_id', value: user?.uid);
+    await _storage.write(key: 'user_email', value: user?.email);
   }
 
   Future<void> _runAuthRequest(Future<void> Function() request) async {
@@ -50,7 +73,8 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  void logout() {
+  Future<void> logout() async {
+    await _storage.deleteAll();
     user = null;
     token = null;
     _api.setToken(null);
