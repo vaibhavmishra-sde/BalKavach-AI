@@ -12,7 +12,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install -r backend/requirements.txt
+          cache: pip
+          cache-dependency-path: backend/requirements_dev.txt
+      - run: pip install -r backend/requirements_dev.txt
+      - run: python -m pytest -q
       - run: python -m compileall -q backend ai_models
 
   flutter:
@@ -23,6 +26,7 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.29.0'
+          cache: true
       - working-directory: frontend/flutter_app
         run: flutter pub get
       - working-directory: frontend/flutter_app
