@@ -63,6 +63,20 @@ class ApiService {
     return _sendJson('/ai/toxicity', {'text': text});
   }
 
+  Future<Map<String, dynamic>> createChild(String name, int age) async {
+    return _sendJson('/children', {'name': name, 'age': age});
+  }
+
+  Future<Map<String, dynamic>> analyzeChildText(int childId, String text) async {
+    return _sendJson('/children/$childId/analysis/text', {'text': text});
+  }
+
+  Future<List<Map<String, dynamic>>> getAlerts({String? status}) async {
+    final suffix = status == null ? '' : '?status=${Uri.encodeQueryComponent(status)}';
+    final response = await _getJson('/alerts$suffix');
+    return response.map((item) => item as Map<String, dynamic>).toList();
+  }
+
   Future<Map<String, dynamic>> _sendJson(String path, Map<String, dynamic> payload) async {
     try {
       final response = await _client.post(
@@ -71,6 +85,27 @@ class ApiService {
         body: jsonEncode(payload),
       ).timeout(_requestTimeout);
       return _handleResponse(response);
+    } on TimeoutException {
+      throw Exception('The request timed out. Check your connection and try again.');
+    } on http.ClientException {
+      throw Exception('Unable to reach the BalKavach server.');
+    }
+  }
+
+  Future<List<dynamic>> _getJson(String path) async {
+    try {
+      final response = await _client.get(
+        Uri.parse('$baseUrl$path'),
+        headers: _jsonHeaders,
+      ).timeout(_requestTimeout);
+      final body = jsonDecode(response.body);
+      if (response.statusCode >= 200 && response.statusCode < 300 && body is List) {
+        return body;
+      }
+      if (body is Map<String, dynamic>) {
+        _handleResponse(response);
+      }
+      throw const ApiException(500, 'The server returned an invalid response.');
     } on TimeoutException {
       throw Exception('The request timed out. Check your connection and try again.');
     } on http.ClientException {
