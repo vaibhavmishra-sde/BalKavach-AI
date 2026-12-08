@@ -3,7 +3,9 @@ import '../models/user_model.dart';
 import '../services/api_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final ApiService _api = ApiService();
+  final ApiService _api;
+
+  AuthProvider({ApiService? api}) : _api = api ?? ApiService();
   UserModel? user;
   String? token;
   bool _isAuthenticated = false;
@@ -27,7 +29,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _setSession(Map<String, dynamic> result) {
-    user = UserModel.fromJson(result);
+    user = UserModel.fromJson((result['user'] as Map<String, dynamic>?) ?? result);
     token = result['access_token'] as String?;
     if (token == null || token!.isEmpty) {
       throw Exception('The server did not return an access token.');
