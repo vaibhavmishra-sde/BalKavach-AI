@@ -4,6 +4,18 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
+class ApiException implements Exception {
+  final int statusCode;
+  final String message;
+
+  const ApiException(this.statusCode, this.message);
+
+  bool get isUnauthorized => statusCode == 401;
+
+  @override
+  String toString() => message;
+}
+
 class ApiService {
   static const _requestTimeout = Duration(seconds: 20);
   static String? _token;
@@ -91,6 +103,9 @@ class ApiService {
       return body;
     }
     final message = body['detail'] ?? body['error'];
-    throw Exception(message is String && message.isNotEmpty ? message : 'Unexpected API error');
+    throw ApiException(
+      response.statusCode,
+      message is String && message.isNotEmpty ? message : 'Unexpected API error',
+    );
   }
 }
