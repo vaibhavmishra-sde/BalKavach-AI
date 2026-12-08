@@ -45,21 +45,30 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> restoreSession() async {
-    final savedToken = await _storage.read(key: 'access_token');
-    final savedId = await _storage.read(key: 'user_id');
-    final savedEmail = await _storage.read(key: 'user_email');
-    if (savedToken == null || savedId == null || savedEmail == null) return;
-    token = savedToken;
-    user = UserModel(uid: savedId, email: savedEmail, role: 'guardian', displayName: savedEmail);
-    _api.setToken(token);
-    _isAuthenticated = true;
-    notifyListeners();
+    try {
+      final savedToken = await _storage.read(key: 'access_token');
+      final savedId = await _storage.read(key: 'user_id');
+      final savedEmail = await _storage.read(key: 'user_email');
+      if (savedToken == null || savedId == null || savedEmail == null) return;
+      token = savedToken;
+      user = UserModel(uid: savedId, email: savedEmail, role: 'guardian', displayName: savedEmail);
+      _api.setToken(token);
+      _isAuthenticated = true;
+      notifyListeners();
+    } catch (_) {
+      // Storage can be unavailable on web, tests, or a freshly installed app.
+      // The user can still authenticate normally in that case.
+    }
   }
 
   Future<void> _persistSession() async {
-    await _storage.write(key: 'access_token', value: token);
-    await _storage.write(key: 'user_id', value: user?.uid);
-    await _storage.write(key: 'user_email', value: user?.email);
+    try {
+      await _storage.write(key: 'access_token', value: token);
+      await _storage.write(key: 'user_id', value: user?.uid);
+      await _storage.write(key: 'user_email', value: user?.email);
+    } catch (_) {
+      // Authentication remains valid for the current process.
+    }
   }
 
   Future<void> _runAuthRequest(Future<void> Function() request) async {
@@ -74,7 +83,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _storage.deleteAll();
+    try {
+      await _storage.deleteAll();
+    } catch (_) {
+      // Continue clearing the in-memory session.
+    }
     user = null;
     token = null;
     _api.setToken(null);

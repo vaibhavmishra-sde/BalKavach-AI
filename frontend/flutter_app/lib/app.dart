@@ -66,8 +66,6 @@ class _AuthenticationGate extends StatefulWidget {
 }
 
 class _AuthenticationGateState extends State<_AuthenticationGate> {
-  var _restoring = true;
-
   @override
   void initState() {
     super.initState();
@@ -76,14 +74,10 @@ class _AuthenticationGateState extends State<_AuthenticationGate> {
 
   Future<void> _restoreSession() async {
     await context.read<AuthProvider>().restoreSession();
-    if (mounted) setState(() => _restoring = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_restoring) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
     final isAuthenticated = context.watch<AuthProvider>().isAuthenticated;
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
