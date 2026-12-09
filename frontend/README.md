@@ -2,6 +2,7 @@
 
 Flutter-based mobile application for children and parents.
 
+
 ## Features
 
 - Child Dashboard
